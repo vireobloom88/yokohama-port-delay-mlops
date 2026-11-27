@@ -21,3 +21,6 @@ data/processed/*
 *.tfstate.*
 *.tfvars
 .env
+
+# Lambda deployment packages
+*.zip
