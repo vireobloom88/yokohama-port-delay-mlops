@@ -161,3 +161,67 @@ resource "aws_scheduler_schedule" "weather_every_1hour" {
     }
   }
 }
+
+# ==============================================================================
+# 6. 横浜港情報公開システム 入出港予定スナップショット収集パイプライン（1時間おき）
+# ==============================================================================
+data "archive_file" "port_zip" {
+  type        = "zip"
+  source_file = "../src/lambda_port_collector/lambda_function.py"
+  output_path = "../port_collector.zip"
+}
+
+resource "aws_cloudwatch_log_group" "port_lambda_log" {
+  name              = "/aws/lambda/yokohama-port-collector"
+  retention_in_days = 7
+}
+
+resource "aws_lambda_function" "port_collector" {
+  function_name = "yokohama-port-collector"
+  role          = data.aws_iam_role.lambda_exec_role.arn
+  handler       = "lambda_function.lambda_handler"
+  runtime       = "python3.12"
+  architectures = ["arm64"]
+
+  filename         = data.archive_file.port_zip.output_path
+  source_code_hash = data.archive_file.port_zip.output_base64sha256
+
+  memory_size = 128
+  timeout     = 45
+
+  environment {
+    variables = {
+      S3_BUCKET_NAME = aws_s3_bucket.ais_bucket.id
+    }
+  }
+
+  depends_on = [aws_cloudwatch_log_group.port_lambda_log]
+}
+
+resource "aws_lambda_function_event_invoke_config" "port_no_retry" {
+  function_name                = aws_lambda_function.port_collector.function_name
+  maximum_event_age_in_seconds = 21600
+  maximum_retry_attempts       = 0
+}
+
+resource "aws_scheduler_schedule" "port_every_1hour" {
+  name       = "port-schedule-collect-every-1hour"
+  group_name = "default"
+  state      = "ENABLED"
+
+  schedule_expression          = "rate(1 hour)"
+  schedule_expression_timezone = "Asia/Tokyo"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_lambda_function.port_collector.arn
+    role_arn = var.scheduler_role_arn
+
+    retry_policy {
+      maximum_retry_attempts = 0
+    }
+  }
+}
