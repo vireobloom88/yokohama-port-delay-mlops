@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data & Models (大容量データはS3に置きGitには上げない)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.parquet
+*.csv
+*.pkl
+*.model
+
+# Terraform & AWS (状態ファイルや秘密情報の誤コミット防止)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.env
