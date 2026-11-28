@@ -225,3 +225,24 @@ resource "aws_scheduler_schedule" "port_every_1hour" {
     }
   }
 }
+
+resource "aws_iam_role_policy" "scheduler_invoke_port_collector" {
+  name = "AllowInvokeYokohamaPortCollector"
+  role = "Amazon_EventBridge_Scheduler_LAMBDA_2f43d20d91"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "lambda:InvokeFunction"
+        ]
+        Resource = [
+          aws_lambda_function.port_collector.arn,
+          "${aws_lambda_function.port_collector.arn}:*"
+        ]
+      }
+    ]
+  })
+}
