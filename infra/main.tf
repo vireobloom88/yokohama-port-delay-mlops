@@ -246,3 +246,24 @@ resource "aws_iam_role_policy" "scheduler_invoke_port_collector" {
     ]
   })
 }
+
+resource "aws_iam_role_policy" "scheduler_invoke_weather_collector" {
+  name = "AllowInvokeYokohamaWeatherCollector"
+  role = "Amazon_EventBridge_Scheduler_LAMBDA_2f43d20d91"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "lambda:InvokeFunction"
+        ]
+        Resource = [
+          "arn:aws:lambda:ap-southeast-2:887095767579:function:yokohama-weather-collector",
+          "arn:aws:lambda:ap-southeast-2:887095767579:function:yokohama-weather-collector:*"
+        ]
+      }
+    ]
+  })
+}
